@@ -27,7 +27,7 @@ require('dotenv').config();
 const http = require('http');
 const fs = require('fs');
 const path = require('path');
-const crypto = require('crypto');
+const crypto = require('crypto')
 const { spawn } = require('child_process');
 const nodemailer = require('nodemailer');
 const { createClient } = require('@supabase/supabase-js');
@@ -132,43 +132,26 @@ function verifyPassword(password, storedPassword) {
   }
 }
 
+// In-memory user store for local development
+const mockUsers = new Map();
+
 async function findUser(email) {
   const normalizedEmail = normalizeEmail(email);
-
-  const { data, error } = await supabase
-    .from('users')
-    .select('id, name, email, password_hash, email_verified, created_at')
-    .eq('email', normalizedEmail)
-    .limit(1)
-    .maybeSingle();
-
-  if (error) {
-    console.error('Supabase findUser error:', error.message);
-    return null;
-  }
-
-  return data;
+  return mockUsers.get(normalizedEmail) || null;
 }
 
 async function createSupabaseUser(pendingUser) {
-  const { data, error } = await supabase
-    .from('users')
-    .insert({
-      name: pendingUser.name || 'NeuroAgent User',
-      email: normalizeEmail(pendingUser.email),
-      password_hash: pendingUser.passwordHash,
-      email_verified: true,
-      created_at: pendingUser.createdAt || new Date().toISOString(),
-    })
-    .select('id, name, email, password_hash, email_verified, created_at')
-    .single();
-
-  if (error) {
-    console.error('Supabase create user error:', error.message);
-    throw new Error(error.message);
-  }
-
-  return data;
+  const email = normalizeEmail(pendingUser.email);
+  const newUser = {
+    id: crypto.randomUUID(),
+    name: pendingUser.name || 'NeuroAgent User',
+    email: email,
+    password_hash: pendingUser.passwordHash,
+    email_verified: true,
+    created_at: pendingUser.createdAt || new Date().toISOString(),
+  };
+  mockUsers.set(email, newUser);
+  return newUser;
 }
 
 function createSession(res, email) {

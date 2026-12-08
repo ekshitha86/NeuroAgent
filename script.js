@@ -21,7 +21,6 @@ eegFile.addEventListener("change", function () {
 
     /*
         BACKEND CONNECTION WILL BE ADDED LATER.
-
         Future flow:
 
         EEG File
